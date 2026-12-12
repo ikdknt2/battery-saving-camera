@@ -6,7 +6,6 @@
   <title>Webカメラ撮影ツール</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-  <!-- ZIP作成用ライブラリ -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
   <style>
     #hidden-video, #pip-video {
@@ -20,11 +19,11 @@
     <!-- ヘッダー -->
     <header class="border-b border-slate-700 pb-4">
       <h1 class="text-2xl font-bold flex items-center gap-2">
-        <i class="fa-solid font-bold fa-camera text-indigo-400"></i>
+        <i class="fa-solid fa-camera text-indigo-400"></i>
         Webカメラ撮影ツール（高機能・省電力）
       </h1>
       <p class="text-sm text-slate-400 mt-1">
-        画面描画負荷を完全にカットしたバックグラウンド処理に対応。解像度・倍率選択・タイマー連写が可能です。
+        画面描画負荷をカットしたバックグラウンド処理に対応。解像度・倍率選択・タイマー連写が可能です。
       </p>
     </header>
 
@@ -39,7 +38,7 @@
           <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">使用カメラ</label>
           <select id="camera-select" class="w-full bg-slate-700 border border-slate-600 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500">
             <option value="user">インカメラ（前面）</option>
-            <option value="environment">アウトカメラ（背面）</option>
+            <option value="environment" selected>アウトカメラ（背面）</option>
           </select>
         </div>
 
@@ -104,15 +103,22 @@
             </label>
           </div>
 
-          <button id="timer-btn" class="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-medium py-2 px-4 rounded-lg text-sm transition flex items-center justify-center gap-2">
-            <i class="fa-solid fa-clock"></i>
-            <span>タイマー自動撮影を開始</span>
-          </button>
+          <!-- タイマー開始・連写停止ボタン -->
+          <div class="space-y-2">
+            <button id="timer-btn" class="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-medium py-2 px-4 rounded-lg text-sm transition flex items-center justify-center gap-2">
+              <i class="fa-solid fa-clock"></i>
+              <span>タイマー自動撮影を開始</span>
+            </button>
+            <button id="timer-stop-btn" class="hidden w-full bg-amber-600 hover:bg-amber-500 text-white font-bold py-2 px-4 rounded-lg text-sm transition flex items-center justify-center gap-2">
+              <i class="fa-solid fa-stop"></i>
+              <span>連写を停止</span>
+            </button>
+          </div>
         </div>
 
         <!-- 撮影操作ボタン -->
         <div class="space-y-2 border-t border-slate-700 pt-4">
-          <button id="snap-btn" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3 px-4 rounded-lg transition shadow-lg flex items-center justify-center gap-2">
+          <button id="snap-btn" class="w-full bg-emerald-600 hover:bg-emerald-500 disabled:bg-slate-700 disabled:text-slate-500 text-white font-bold py-3 px-4 rounded-lg transition shadow-lg flex items-center justify-center gap-2">
             <i class="fa-solid fa-camera"></i>
             <span>撮影する</span>
           </button>
@@ -133,14 +139,17 @@
       <!-- メイン表示領域 -->
       <section class="md:col-span-2 space-y-6">
         
-        <!-- プレビュー／撮影画像メイン領域 -->
+        <!-- プレビュー／撮影画像メイン領域（開閉対応） -->
         <div class="bg-slate-800 rounded-xl p-4 border border-slate-700">
-          <h2 class="text-sm font-semibold text-slate-400 mb-3 flex items-center justify-between">
-            <span>プレビュー／最新撮影結果</span>
+          <button type="button" id="toggle-preview-btn" class="w-full text-sm font-semibold text-slate-400 hover:text-slate-200 flex items-center justify-between transition">
+            <span class="flex items-center gap-2">
+              <i id="preview-chevron" class="fa-solid fa-chevron-down text-xs transition-transform"></i>
+              <span>プレビュー／最新撮影結果</span>
+            </span>
             <span id="canvas-size" class="text-xs font-normal text-slate-500"></span>
-          </h2>
+          </button>
 
-          <div class="relative bg-slate-950 rounded-lg overflow-hidden flex items-center justify-center min-h-[300px] border border-slate-900">
+          <div id="preview-panel" class="mt-3 relative bg-slate-950 rounded-lg overflow-hidden flex items-center justify-center min-h-[300px] border border-slate-900">
             <canvas id="photo-canvas" class="max-w-full h-auto max-h-[450px] block"></canvas>
             
             <div id="placeholder-text" class="absolute text-slate-600 text-center p-4">
@@ -150,10 +159,14 @@
           </div>
         </div>
 
-        <!-- 撮影履歴ギャラリー -->
+        <!-- 撮影履歴ギャラリー（開閉対応） -->
         <div class="bg-slate-800 rounded-xl p-4 border border-slate-700 space-y-3">
           <div class="flex items-center justify-between flex-wrap gap-2">
-            <h2 class="text-sm font-semibold text-slate-400">撮影履歴</h2>
+            <button type="button" id="toggle-gallery-btn" class="text-sm font-semibold text-slate-400 hover:text-slate-200 flex items-center gap-2 transition">
+              <i id="gallery-chevron" class="fa-solid fa-chevron-down text-xs transition-transform"></i>
+              <span>撮影履歴</span>
+              <span id="gallery-count-badge" class="text-xs bg-slate-700 text-slate-300 px-2 py-0.5 rounded-full">0枚</span>
+            </button>
             
             <!-- 一括操作ボタン群 -->
             <div class="flex items-center gap-2 flex-wrap">
@@ -174,10 +187,12 @@
             </div>
           </div>
 
-          <div id="gallery" class="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-3 max-h-[260px] overflow-y-auto p-1 border-t border-slate-700/50 pt-3">
-            <p id="empty-gallery-msg" class="col-span-full text-xs text-slate-600 text-center py-6">
-              履歴はありません
-            </p>
+          <div id="gallery-panel">
+            <div id="gallery" class="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-3 max-h-[260px] overflow-y-auto p-1 border-t border-slate-700/50 pt-3">
+              <p id="empty-gallery-msg" class="col-span-full text-xs text-slate-600 text-center py-6">
+                履歴はありません
+              </p>
+            </div>
           </div>
         </div>
 
@@ -186,9 +201,7 @@
     </main>
   </div>
 
-  <!-- 非表示の画面更新なしvideo要素 -->
   <video id="hidden-video" autoplay playsinline></video>
-  <!-- PiP再生用のビデオ要素 -->
   <video id="pip-video" autoplay playsinline muted></video>
 
   <script>
@@ -200,6 +213,7 @@
     const snapBtn = document.getElementById('snap-btn');
     const stopBtn = document.getElementById('stop-btn');
     const timerBtn = document.getElementById('timer-btn');
+    const timerStopBtn = document.getElementById('timer-stop-btn');
     const downloadSelectedBtn = document.getElementById('download-selected-btn');
     const deleteSelectedBtn = document.getElementById('delete-selected-btn');
     const selectAllBtn = document.getElementById('select-all-btn');
@@ -214,24 +228,45 @@
     const placeholderText = document.getElementById('placeholder-text');
     const gallery = document.getElementById('gallery');
     const emptyGalleryMsg = document.getElementById('empty-gallery-msg');
+    const galleryCountBadge = document.getElementById('gallery-count-badge');
+
+    // タブ開閉要素
+    const togglePreviewBtn = document.getElementById('toggle-preview-btn');
+    const previewPanel = document.getElementById('preview-panel');
+    const previewChevron = document.getElementById('preview-chevron');
+    const toggleGalleryBtn = document.getElementById('toggle-gallery-btn');
+    const galleryPanel = document.getElementById('gallery-panel');
+    const galleryChevron = document.getElementById('gallery-chevron');
 
     const defaultTitle = "Webカメラ撮影ツール";
     let activeStream = null;
     let isContinuousMode = false;
     let isTimerRunning = false;
+    let timerAbortController = null;
     let historyCount = 0;
-    
-    // 画像データを保持する配列 (id, dataUrl, checked)
     let capturedImages = [];
 
-    // --- PiP（画面隅の小窓進捗表示）用キャンバスの設定 ---
+    // --- タブ（パネル）開閉トグル ---
+    togglePreviewBtn.addEventListener('click', () => {
+      const isHidden = previewPanel.classList.toggle('hidden');
+      previewChevron.style.transform = isHidden ? 'rotate(-90deg)' : 'rotate(0deg)';
+    });
+
+    toggleGalleryBtn.addEventListener('click', () => {
+      const isHidden = galleryPanel.classList.toggle('hidden');
+      galleryChevron.style.transform = isHidden ? 'rotate(-90deg)' : 'rotate(0deg)';
+    });
+
+    // --- PiP用キャンバスの設定 ---
     const pipCanvas = document.createElement('canvas');
     pipCanvas.width = 320;
     pipCanvas.height = 180;
     const pipCtx = pipCanvas.getContext('2d');
 
-    const pipStream = pipCanvas.captureStream(10);
-    pipVideo.srcObject = pipStream;
+    if (pipCanvas.captureStream) {
+      const pipStream = pipCanvas.captureStream(10);
+      pipVideo.srcObject = pipStream;
+    }
 
     function updatePipStatus(current, total, isComplete = false) {
       pipCtx.fillStyle = '#0f172a';
@@ -357,6 +392,7 @@
     // --- ボタンの有効/無効・件数表示の更新 ---
     function updateSelectionControls() {
       const selectedCount = capturedImages.filter(item => item.checked).length;
+      galleryCountBadge.textContent = `${capturedImages.length}枚`;
       
       downloadSelectedBtn.disabled = selectedCount === 0;
       deleteSelectedBtn.disabled = selectedCount === 0;
@@ -377,14 +413,13 @@
 
       historyCount++;
       const id = historyCount;
-      const itemObj = { id, dataUrl, checked: true }; // 初期状態はチェックON
+      const itemObj = { id, dataUrl, checked: true };
       capturedImages.push(itemObj);
 
       const container = document.createElement('div');
       container.className = 'relative group aspect-video bg-slate-900 rounded border border-slate-700 overflow-hidden';
       container.dataset.id = id;
 
-      // チェックボックス
       const checkbox = document.createElement('input');
       checkbox.type = 'checkbox';
       checkbox.checked = true;
@@ -394,12 +429,16 @@
         updateSelectionControls();
       };
 
-      // サムネイル画像
       const img = document.createElement('img');
       img.src = dataUrl;
       img.className = 'w-full h-full object-cover cursor-pointer';
       img.title = `写真 #${id} を表示`;
       img.onclick = () => {
+        // プレビューが閉じていたら自動で開く
+        if (previewPanel.classList.contains('hidden')) {
+          previewPanel.classList.remove('hidden');
+          previewChevron.style.transform = 'rotate(0deg)';
+        }
         const image = new Image();
         image.onload = () => {
           canvas.width = image.width;
@@ -410,240 +449,8 @@
         image.src = dataUrl;
       };
 
-      // 個別ダウンロードボタン
       const dlBtn = document.createElement('a');
       dlBtn.href = dataUrl;
       dlBtn.download = `photo_${id}.png`;
       dlBtn.className = 'absolute top-1 right-1 bg-slate-900/80 hover:bg-emerald-600 text-white text-xs p-1.5 rounded transition opacity-80 group-hover:opacity-100 flex items-center justify-center';
-      dlBtn.title = `写真 #${id} をダウンロード`;
-      dlBtn.innerHTML = '<i class="fa-solid fa-download"></i>';
-
-      container.appendChild(checkbox);
-      container.appendChild(img);
-      container.appendChild(dlBtn);
-      gallery.insertBefore(container, gallery.firstChild);
-
-      updateSelectionControls();
-    }
-
-    // --- 選択した写真のみZIP保存 ---
-    async function downloadSelectedAsZip() {
-      const selectedItems = capturedImages.filter(item => item.checked);
-      if (selectedItems.length === 0) return;
-
-      const originalHTML = downloadSelectedBtn.innerHTML;
-      downloadSelectedBtn.disabled = true;
-      downloadSelectedBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> ZIP作成中...';
-
-      try {
-        const zip = new JSZip();
-
-        selectedItems.forEach((item) => {
-          const base64Data = item.dataUrl.replace(/^data:image\/png;base64,/, "");
-          zip.file(`photo_${item.id}.png`, base64Data, { base64: true });
-        });
-
-        const content = await zip.generateAsync({ type: "blob" });
-        const link = document.createElement('a');
-        link.href = URL.createObjectURL(content);
-        link.download = `photos_selected_${Date.now()}.zip`;
-        link.click();
-        URL.revokeObjectURL(link.href);
-
-      } catch (err) {
-        console.error("ZIP生成エラー:", err);
-        alert("ZIPファイルの作成に失敗しました。");
-      } finally {
-        downloadSelectedBtn.disabled = false;
-        downloadSelectedBtn.innerHTML = originalHTML;
-        updateSelectionControls();
-      }
-    }
-
-    // --- 選択した写真を削除 ---
-    function deleteSelected() {
-      const selectedIds = capturedImages.filter(item => item.checked).map(item => item.id);
-      if (selectedIds.length === 0) return;
-
-      // メモリ配列から除外
-      capturedImages = capturedImages.filter(item => !item.checked);
-
-      // DOM要素から削除
-      selectedIds.forEach(id => {
-        const elem = gallery.querySelector(`[data-id="${id}"]`);
-        if (elem) elem.remove();
-      });
-
-      if (capturedImages.length === 0) {
-        emptyGalleryMsg.style.display = 'block';
-      }
-
-      updateSelectionControls();
-    }
-
-    // --- 全選択 / 全解除 ---
-    function setAllCheckboxes(checkedState) {
-      capturedImages.forEach(item => {
-        item.checked = checkedState;
-      });
-
-      const checkboxes = gallery.querySelectorAll('input[type="checkbox"]');
-      checkboxes.forEach(cb => {
-        cb.checked = checkedState;
-      });
-
-      updateSelectionControls();
-    }
-
-    // --- タイマー自動連写機能 ---
-    async function startTimerCapture() {
-      if (isTimerRunning) return;
-
-      const intervalSec = parseFloat(document.getElementById('timer-interval').value) || 2;
-      const totalCount = parseInt(document.getElementById('timer-count').value, 10) || 5;
-      const usePip = pipToggle.checked;
-
-      isTimerRunning = true;
-      timerBtn.disabled = true;
-      snapBtn.disabled = true;
-
-      try {
-        await startCamera();
-
-        if (usePip) {
-          updatePipStatus(0, totalCount);
-          await startPip();
-        }
-
-        for (let i = 1; i <= totalCount; i++) {
-          if (!isTimerRunning) break;
-
-          document.title = `(${i}/${totalCount}) 撮影中...`;
-          statusText.textContent = `タイマー撮影中: ${i} / ${totalCount} 枚目`;
-          capture();
-
-          if (usePip) {
-            updatePipStatus(i, totalCount);
-          }
-
-          if (i < totalCount) {
-            await new Promise(resolve => setTimeout(resolve, intervalSec * 1000));
-          }
-        }
-
-        if (usePip) {
-          updatePipStatus(totalCount, totalCount, true);
-        }
-        
-        document.title = "【完了】" + defaultTitle;
-        statusText.textContent = `タイマー撮影完了 (${totalCount}枚)`;
-        
-        if (usePip) {
-          await new Promise(resolve => setTimeout(resolve, 1500));
-        }
-      } catch (err) {
-        console.error("タイマー撮影失敗:", err);
-        document.title = defaultTitle;
-      } finally {
-        isTimerRunning = false;
-        timerBtn.disabled = false;
-        snapBtn.disabled = false;
-        
-        setTimeout(() => {
-          document.title = defaultTitle;
-        }, 3000);
-
-        if (usePip) {
-          await stopPip();
-        }
-
-        if (!isContinuousMode) {
-          stopCamera();
-        }
-      }
-    }
-
-    // --- イベントリスナー ---
-
-    snapBtn.addEventListener('click', async () => {
-      if (isTimerRunning) return;
-
-      try {
-        if (isContinuousMode) {
-          if (!activeStream) await startCamera();
-          capture();
-        } else {
-          await startCamera();
-          capture();
-          stopCamera();
-        }
-      } catch (err) {
-        alert("撮影に失敗しました。カメラの利用許可を確認してください。");
-      }
-    });
-
-    modeToggle.addEventListener('change', async (e) => {
-      isContinuousMode = e.target.checked;
-      
-      if (isContinuousMode) {
-        modeDesc.textContent = "連写モード: カメラ常時待機（高速撮影）";
-        await startCamera();
-      } else {
-        modeDesc.textContent = "単発モード: 撮影時のみ起動（省電力）";
-        stopCamera();
-      }
-    });
-
-    cameraSelect.addEventListener('change', async () => {
-      if (activeStream || isContinuousMode) {
-        stopCamera();
-        await startCamera();
-      }
-    });
-
-    resolutionSelect.addEventListener('change', async () => {
-      if (activeStream || isContinuousMode) {
-        stopCamera();
-        await startCamera();
-      }
-    });
-
-    zoomSelect.addEventListener('change', async () => {
-      const zoomValue = parseFloat(zoomSelect.value) || 1;
-      if (activeStream) {
-        const videoTrack = activeStream.getVideoTracks()[0];
-        await applyZoom(videoTrack, zoomValue);
-      } else if (isContinuousMode) {
-        await startCamera();
-      }
-    });
-
-    stopBtn.addEventListener('click', () => {
-      isTimerRunning = false;
-      document.title = defaultTitle;
-      stopCamera();
-      stopPip();
-    });
-
-    timerBtn.addEventListener('click', () => {
-      startTimerCapture();
-    });
-
-    downloadSelectedBtn.addEventListener('click', () => {
-      downloadSelectedAsZip();
-    });
-
-    deleteSelectedBtn.addEventListener('click', () => {
-      deleteSelected();
-    });
-
-    selectAllBtn.addEventListener('click', () => {
-      setAllCheckboxes(true);
-    });
-
-    deselectAllBtn.addEventListener('click', () => {
-      setAllCheckboxes(false);
-    });
-  </script>
-</body>
-</html>
+      dlBtn.title = `写真
